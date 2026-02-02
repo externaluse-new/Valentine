@@ -1,0 +1,144 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Valentine Quiz 💖</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<style>
+body{
+  margin:0;height:100vh;font-family:Poppins,sans-serif;
+  background:linear-gradient(135deg,#ff758c,#ff7eb3);
+  display:flex;justify-content:center;align-items:center;overflow:hidden;
+}
+.container{
+  background:#fff;padding:30px;width:90%;max-width:420px;
+  border-radius:20px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,.2);
+  position:relative;
+}
+button,input{
+  width:100%;padding:12px;border-radius:25px;font-size:16px;margin:10px 0;
+}
+button{border:none;background:#ff4d6d;color:#fff;cursor:pointer;}
+button:hover{background:#ff1f4b;}
+#card{
+  display:none;padding:25px;border-radius:15px;
+  background:linear-gradient(135deg,#ff758c,#ff7eb3);color:white;
+}
+#hearts span{position:fixed;bottom:-20px;animation:floatUp 6s linear infinite;}
+@keyframes floatUp{from{transform:translateY(0);opacity:1;}to{transform:translateY(-110vh);opacity:0;}}
+</style>
+</head>
+
+<body>
+<div id="hearts"></div>
+
+<div class="container">
+  <div id="start">
+    <h2>Who is participating? 💕</h2>
+    <input id="name" placeholder="Your name"/>
+    <button onclick="startQuiz()">Start 💖</button>
+  </div>
+
+  <div id="quiz" style="display:none;">
+    <h2 id="q"></h2>
+    <div id="a"></div>
+  </div>
+
+  <div id="card">
+    <h2>Happy Valentine’s Day 💖</h2>
+    <p id="quote"></p>
+    <button onclick="shareCard()">Share 💌</button>
+  </div>
+</div>
+
+<script>
+const questions=[
+ {q:"Perfect Valentine plan?",a:["Dinner 🍷","Movie 🎬","Surprise 🎁"]},
+ {q:"Love means?",a:["Care 💕","Trust 🤝","Time ⏰"]},
+ {q:"Pick a vibe",a:["Cute 😍","Chill 😌","Crazy 😜"]},
+ {q:"Love language?",a:["Words 💌","Time ⏳","Gifts 🎁"]},
+ {q:"Will you be my Valentine? 😘",a:["Yes 💖","No 😏"]}
+];
+
+const quotes=[
+ "You are my today and all of my tomorrows ❤️",
+ "Love grows best when shared 💕",
+ "Every love story is beautiful, but ours is my favorite 💖",
+ "In you, I found my forever 💘"
+];
+
+let index=0;
+let data={name:'',answers:[]};
+
+const qEl=document.getElementById("q");
+const aEl=document.getElementById("a");
+
+function startQuiz(){
+  const n=document.getElementById("name").value.trim();
+  if(!n) return alert("Enter your name 💕");
+  data.name=n;
+  document.getElementById("start").style.display="none";
+  document.getElementById("quiz").style.display="block";
+  loadQ();
+}
+
+function loadQ(){
+  qEl.textContent=questions[index].q;
+  aEl.innerHTML="";
+  questions[index].a.forEach(ans=>{
+    const b=document.createElement("button");
+    b.textContent=ans;
+    b.onclick=(e)=>next(ans,e);
+    aEl.appendChild(b);
+  });
+}
+
+function next(ans,e){
+  if(index===questions.length-1 && ans.includes("No")){
+    e.target.style.position="absolute";
+    e.target.style.left=Math.random()*70+"%";
+    e.target.style.top=Math.random()*70+"%";
+    return;
+  }
+  data.answers.push(ans);
+  index++;
+  index<questions.length ? loadQ() : finish();
+}
+
+function finish(){
+  fetch("/save",{method:"POST",headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  document.getElementById("quiz").style.display="none";
+  document.getElementById("card").style.display="block";
+  document.getElementById("quote").textContent =
+    quotes[Math.floor(Math.random()*quotes.length)];
+}
+
+async function shareCard(){
+  const canvas = await html2canvas(document.getElementById("card"));
+  canvas.toBlob(async blob=>{
+    const file = new File([blob],"valentine.png",{type:"image/png"});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:"Happy Valentine’s Day 💖"});
+    } else {
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      a.download="valentine.png";
+      a.click();
+    }
+  });
+}
+
+setInterval(()=>{
+  const h=document.createElement("span");
+  h.innerHTML="💖";
+  h.style.left=Math.random()*100+"vw";
+  h.style.fontSize=Math.random()*20+15+"px";
+  document.getElementById("hearts").appendChild(h);
+  setTimeout(()=>h.remove(),6000);
+},400);
+</script>
+</body>
+</html>
